@@ -20,7 +20,8 @@ function collectLabels(notes: Note[]) {
 
 export default function NoteLabelsScreen() {
   const params = useLocalSearchParams<{ noteId?: string }>();
-  const noteId = typeof params.noteId === 'string' ? params.noteId : '';
+  const rawNoteId = params.noteId;
+  const noteId = (Array.isArray(rawNoteId) ? rawNoteId[0] : rawNoteId) ?? '';
   const insets = useSafeAreaInsets();
 
   const [loading, setLoading] = React.useState(true);
@@ -36,40 +37,53 @@ export default function NoteLabelsScreen() {
   const [initialSelection, setInitialSelection] = React.useState<string[] | null>(null);
   const [dirty, setDirty] = React.useState(false);
 
-  async function load() {
-    if (!noteId) {
-      setError('Missing note reference.');
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    const [currentNote, notes] = await Promise.all([
-      NotesRepository.get(noteId),
-      NotesRepository.list(),
-    ]);
-    if (!currentNote) {
-      setError('Note not found.');
-      setLoading(false);
-      return;
-    }
-
-    setNote(currentNote);
-    setAllNotes(notes);
-    const savedLabels = await SettingsRepository.getLabels();
-    const merged = Array.from(new Set([...collectLabels(notes), ...savedLabels])).sort((a, b) =>
-      a.localeCompare(b)
-    );
-    setLabels(merged);
-    setLabelColors(await SettingsRepository.getLabelColors());
-    setSelectedLabels(currentNote.tags);
-    setInitialSelection(currentNote.tags);
-    setDirty(false);
-    setLoading(false);
-  }
-
   React.useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      setError(null);
+      if (!noteId) {
+        setError('Missing note reference.');
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const [currentNote, notes, savedLabels, savedColors] = await Promise.all([
+          NotesRepository.get(noteId),
+          NotesRepository.list(),
+          SettingsRepository.getLabels(),
+          SettingsRepository.getLabelColors(),
+        ]);
+        if (cancelled) return;
+        if (!currentNote) {
+          setError('Note not found.');
+          return;
+        }
+
+        const merged = Array.from(new Set([...collectLabels(notes), ...savedLabels])).sort((a, b) =>
+          a.localeCompare(b)
+        );
+        setNote(currentNote);
+        setAllNotes(notes);
+        setLabels(merged);
+        setLabelColors(savedColors);
+        setSelectedLabels(currentNote.tags);
+        setInitialSelection(currentNote.tags);
+        setDirty(false);
+      } catch (loadError) {
+        if (!cancelled) {
+          setError(loadError instanceof Error ? loadError.message : 'Unable to load labels.');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
     void load();
+    return () => {
+      cancelled = true;
+    };
   }, [noteId]);
 
   React.useEffect(() => {
@@ -159,7 +173,9 @@ export default function NoteLabelsScreen() {
             <Pressable
               onPress={() => void handleSave()}
               disabled={saving || loading || !note || !dirty}
-              hitSlop={8}>
+              accessibilityRole="button"
+              accessibilityLabel="Save labels"
+              className="size-11 items-center justify-center rounded-md">
               <Icon
                 as={Check}
                 className={
@@ -250,7 +266,7 @@ export default function NoteLabelsScreen() {
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Toggle color palette for ${label}`}
-                        hitSlop={8}
+                        className="size-11 items-center justify-center"
                         onPress={(event) => {
                           event.stopPropagation();
                           setOpenColorLabel((current) => (current === label ? null : label));

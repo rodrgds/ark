@@ -20,25 +20,36 @@ export default function WebReaderScreen() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [speaking, setSpeaking] = React.useState(false);
+  const loadRunRef = React.useRef(0);
   const speechPreparing = speaking && speechPlayback.isPreparing && !speechPlayback.isPlaying;
 
-  async function load() {
-    if (!url) return;
+  const load = React.useCallback(async () => {
+    const runId = ++loadRunRef.current;
+    if (!url) {
+      setError('Missing article address.');
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
       const result = await WebReaderService.fetchAndParse(url);
-      setArticle(result);
+      if (loadRunRef.current === runId) setArticle(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load article.');
+      if (loadRunRef.current === runId) {
+        setError(err instanceof Error ? err.message : 'Unable to load article.');
+      }
     } finally {
-      setLoading(false);
+      if (loadRunRef.current === runId) setLoading(false);
     }
-  }
+  }, [url]);
 
   React.useEffect(() => {
     void load();
-  }, [url]);
+    return () => {
+      loadRunRef.current += 1;
+    };
+  }, [load]);
 
   async function handleShare() {
     if (!url) return;
@@ -81,7 +92,7 @@ export default function WebReaderScreen() {
         <Stack.Screen options={{ title: 'Loading...' }} />
         <ActivityIndicator size="large" />
         <Text variant="muted" className="mt-4">
-          Defuddling page...
+          Preparing offline reader...
         </Text>
       </View>
     );

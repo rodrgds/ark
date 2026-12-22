@@ -19,7 +19,7 @@ Use this checklist before sharing Ark publicly on Reddit, Hacker News, app direc
 
 Use this one-liner:
 
-> Ark is Noé's Ark for the offline age: a local-first mobile survival computer with maps, knowledge, notes, AI, and practical tools that keep working when the network does not.
+> Ark is Noé's Ark for the offline age: a local-first mobile survival toolkit with maps, knowledge, notes, AI, and practical tools that keep working when the network does not.
 
 Avoid claiming:
 
@@ -71,7 +71,7 @@ Before tagging a beta:
 ```md
 ## Ark beta <version>
 
-Ark is an offline-first survival computer for mobile: maps, knowledge, notes, AI, and tools that keep working without internet.
+Ark is an offline-first survival toolkit for mobile: maps, knowledge, notes, AI, and tools that keep working without internet.
 
 ### What works
 

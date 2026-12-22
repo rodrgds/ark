@@ -34,6 +34,6 @@ Use this list before each promoted build or public APK release.
 - Screenshots contain no private data
 - Known limitations are explicit
 - GitHub Releases include Android APK assets and `SHA256SUMS.txt`
-- F-Droid metadata exists, but F-Droid scanner findings are still unresolved until a real fdroidserver test runs
+- F-Droid build/scanner pipeline is green; upstream review and full F-Droid device smoke are explicit
 
 See [release readiness](/release-readiness) for the durable risk log.

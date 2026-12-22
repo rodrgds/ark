@@ -225,7 +225,7 @@ describe('release CI contracts', () => {
     const app = parseJsonFile<{
       expo: {
         ios: { infoPlist: Record<string, string> };
-        android: { permissions: string[] };
+        android: { blockedPermissions: string[]; permissions: string[] };
         plugins: Array<string | [string, ExpoPluginConfig]>;
       };
     }>('app.json');
@@ -248,7 +248,13 @@ describe('release CI contracts', () => {
     expect(app.expo.android.permissions).toContain('ACCESS_BACKGROUND_LOCATION');
     expect(app.expo.android.permissions).toContain('FOREGROUND_SERVICE');
     expect(app.expo.android.permissions).toContain('FOREGROUND_SERVICE_LOCATION');
-    expect(app.expo.android.permissions).toContain('ACTIVITY_RECOGNITION');
+    expect(app.expo.android.permissions).not.toContain('ACTIVITY_RECOGNITION');
+    expect(app.expo.android.blockedPermissions).toContain(
+      'android.permission.ACTIVITY_RECOGNITION'
+    );
+    expect(app.expo.android.blockedPermissions).toContain(
+      'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE'
+    );
     expect(app.expo.android.permissions).toContain('RECORD_AUDIO');
 
     const audioPlugin = findPlugin(app.expo.plugins, 'expo-audio');

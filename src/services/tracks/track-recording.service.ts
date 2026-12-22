@@ -58,7 +58,7 @@ export class TrackRecordingService {
           TracksRepository.getLastPoint(activeTrack.id),
           TracksRepository.listMarkers(activeTrack.id),
         ])
-      : [null, [] as TrackMarker[]];
+      : [null, [] satisfies TrackMarker[]];
     return {
       activeTrack,
       lastPoint,
@@ -314,6 +314,37 @@ export class TrackRecordingService {
       foregroundPermissionGranted: true,
       backgroundPermissionGranted: permission.granted,
     };
+  }
+
+  static async requestLocationPermissions() {
+    const Location = await loadLocation();
+    const foreground = await Location.getForegroundPermissionsAsync();
+    let foregroundPermissionGranted = foreground.granted;
+    let needsSettings = false;
+
+    if (!foreground.granted) {
+      if (foreground.canAskAgain === false) {
+        needsSettings = true;
+      } else {
+        const requested = await Location.requestForegroundPermissionsAsync();
+        foregroundPermissionGranted = requested.granted;
+      }
+    }
+
+    let backgroundPermissionGranted = false;
+    if (foregroundPermissionGranted) {
+      const background = await Location.getBackgroundPermissionsAsync();
+      if (background.granted) {
+        backgroundPermissionGranted = true;
+      } else if (background.canAskAgain === false) {
+        needsSettings = true;
+      } else {
+        const requested = await Location.requestBackgroundPermissionsAsync();
+        backgroundPermissionGranted = requested.granted;
+      }
+    }
+
+    return { foregroundPermissionGranted, backgroundPermissionGranted, needsSettings };
   }
 
   private static async getCurrentLocation() {

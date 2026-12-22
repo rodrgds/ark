@@ -295,8 +295,9 @@ export default function ContentDetailScreen() {
 
   function handleReadGuide(startSection?: GuideSection) {
     if (!pack) return;
+    // SAFETY: typed routes do not model the reader route's dynamic segment shape
     router.push({
-      pathname: '/content/reader' as any,
+      pathname: '/content/reader' as never,
       params: {
         packId: pack.id,
         section: startSection?.title || '',
@@ -386,11 +387,10 @@ export default function ContentDetailScreen() {
   }
 
   function goBackInZimArticle() {
-    setZimArticleHistory((history) => {
-      const previous = history[history.length - 1];
-      if (previous) setZimArticle(previous);
-      return history.slice(0, -1);
-    });
+    const previous = zimArticleHistory[zimArticleHistory.length - 1];
+    if (!previous) return;
+    setZimArticle(previous);
+    setZimArticleHistory((history) => history.slice(0, -1));
   }
 
   if (!pack) {

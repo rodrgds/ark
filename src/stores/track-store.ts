@@ -11,6 +11,11 @@ type TrackStoreState = {
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
+  requestLocationPermission: () => Promise<{
+    foregroundPermissionGranted: boolean;
+    backgroundPermissionGranted: boolean;
+    needsSettings: boolean;
+  }>;
   start: (input: { activityType: TrackActivityType; title?: string }) => Promise<void>;
   pause: () => Promise<void>;
   resume: () => Promise<void>;
@@ -44,6 +49,21 @@ export const useTrackStore = create<TrackStoreState>((set, get) => ({
         loading: false,
         error: error instanceof Error ? error.message : 'Track state unavailable.',
       });
+    }
+  },
+  requestLocationPermission: async () => {
+    set({ loading: true, error: null });
+    try {
+      const result = await TrackRecordingService.requestLocationPermissions();
+      const snapshot = await TrackRecordingService.getSnapshot();
+      set({ ...snapshot, loading: false, error: null });
+      return result;
+    } catch (error) {
+      set({
+        loading: false,
+        error: error instanceof Error ? error.message : 'Unable to request location access.',
+      });
+      throw error;
     }
   },
   start: async (input) => {

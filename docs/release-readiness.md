@@ -49,19 +49,24 @@ This checklist tracks store-facing and open-source release risk for Ark's offlin
 
 ## F-Droid preparation
 
-- Android package ID is `pt.rgo.ark`; Android `versionCode` is `3`.
+- Android package ID is `pt.rgo.ark`; Android `versionCode` is `4` (version `1.2.1`).
 - The committed `android/` project has `standard`/`fdroid` distribution flavors; `android:build:fdroid`
   produces one universal APK with Google ML Kit and the on-device AI runtimes excluded from the
   dependency graph and JS bundle.
 - Fastlane metadata exists under `fastlane/metadata/android/en-US/`.
-- Draft fdroiddata metadata exists at `fdroid/metadata/pt.rgo.ark.yml` (lint-clean, scanner
-  findings triaged locally), intentionally disabled until the tagged RC builds on the F-Droid
-  build server.
+- The `v1.2.0-fdroid` recipe is pinned in `fdroid/metadata/pt.rgo.ark.yml`; the fdroiddata fork
+  pipeline is green for the build, APK/source checks, lint, schema validation, and update checks.
+- The current `1.2.1` checkout builds and passes local APK tracker/dependency-metadata inspection,
+  but it is not yet a tagged or pipeline-verified F-Droid catalog version.
+- Upstream submission review and the full physical-device F-Droid smoke remain open.
 - `bun run check:repo` rejects committed Gradle caches and untracked binaries.
 - F-Droid details, the build recipe, scanner status, and flavor commands live in `docs/release/fdroid.md`.
 
 ## Store follow-ups before submission
 
+- The current Play build includes first-aid/medical references and walk, run, and cycle tracking.
+  Its Health apps declaration must stay accurate; under the current Play Console account rules,
+  keeping those features requires an organization developer account rather than a personal one.
 - Fill Play Console data safety with local-only storage, optional user-initiated network downloads, no account, and no sale/sharing of personal data.
 - Fill App Store privacy labels consistently with local notes/documents/tracks, optional location/photos/microphone use, background location for active recordings, and user-directed downloads.
 - Verify fresh install, migration from the previous database version, no-internet launch, vault unlock, backup export/import, and low-storage download handling on at least one low-end Android device.

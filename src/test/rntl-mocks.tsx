@@ -106,11 +106,17 @@ function TestIcon() {
 }
 
 export function installCommonRntlMocks(mockApi: MockApi) {
+  // SAFETY: test builds never run with React dev warnings enabled.
   (globalThis as typeof globalThis & { __DEV__?: boolean }).__DEV__ ??= false;
-  globalThis.requestAnimationFrame ??= ((callback: FrameRequestCallback) =>
-    setTimeout(() => callback(Date.now()), 0) as unknown as number) as typeof requestAnimationFrame;
-  globalThis.cancelAnimationFrame ??= ((id: number) =>
-    clearTimeout(id as unknown as ReturnType<typeof setTimeout>)) as typeof cancelAnimationFrame;
+  // SAFETY: bun timers only masquerade as rAF ids inside this test process; the
+  // matching cancel shim clears them with clearTimeout.
+  globalThis.requestAnimationFrame ??= ((
+    callback: FrameRequestCallback
+  ): number | ReturnType<typeof setTimeout> =>
+    setTimeout(() => callback(Date.now()), 0)) as typeof requestAnimationFrame;
+  globalThis.cancelAnimationFrame ??= (id: number | null | undefined) => {
+    clearTimeout(id);
+  };
 
   const Host = (name: string) => {
     const Component = React.forwardRef<unknown, HostProps>(({ children, ...props }, ref) => {
@@ -118,6 +124,7 @@ export function installCommonRntlMocks(mockApi: MockApi) {
         blur: () => undefined,
         focus: () => undefined,
       }));
+      // SAFETY: HostProps already types children as a ReactNode.
       return React.createElement(name, { ...props, ref }, children as React.ReactNode);
     });
     Component.displayName = `Mock${name}`;
@@ -165,6 +172,7 @@ export function installCommonRntlMocks(mockApi: MockApi) {
       addListener: () => ({ remove: () => undefined }),
       dismiss: () => undefined,
     },
+    KeyboardAvoidingView: Host('KeyboardAvoidingView'),
     Linking: {
       canOpenURL: async () => true,
       openURL: async () => undefined,
@@ -175,6 +183,15 @@ export function installCommonRntlMocks(mockApi: MockApi) {
       ...props
     }: React.PropsWithChildren<{ visible?: boolean }>) =>
       visible ? React.createElement('Modal', props, children) : null,
+    NativeEventEmitter: class {
+      addListener() {
+        return { remove: () => undefined };
+      }
+      removeAllListeners() {
+        return undefined;
+      }
+    },
+    NativeModules: {},
     Platform: {
       OS: 'ios',
       select: (options: Record<string, unknown>) => options.ios ?? options.default,
@@ -211,7 +228,11 @@ export function installCommonRntlMocks(mockApi: MockApi) {
   mockApi.module('@rn-primitives/slot', () => ({
     Slot: ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) =>
       React.isValidElement(children)
-        ? React.cloneElement(children, props as Partial<unknown>)
+        ? React.cloneElement(
+            children,
+            // SAFETY: mock props are opaque pass-through values for cloneElement.
+            props as Partial<unknown>
+          )
         : React.createElement('View', props, children),
   }));
 
@@ -342,7 +363,8 @@ export function installCommonRntlMocks(mockApi: MockApi) {
         gesture,
       }: React.PropsWithChildren<{ gesture?: Record<string, unknown> }>) =>
         React.isValidElement(children)
-          ? React.cloneElement(children, { testOnlyGesture: gesture } as Partial<unknown>)
+          ? // SAFETY: test-only injection; the real gesture prop stays untouched.
+            React.cloneElement(children, { testOnlyGesture: gesture } as Partial<unknown>)
           : children,
     };
   });

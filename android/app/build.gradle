@@ -104,7 +104,7 @@ android {
         }
     }
 // @generated end ark-android-release-apk-splits
-// @generated begin ark-android-release-deps-info - expo prebuild (DO NOT MODIFY) sync-b40e4275d02a95b92e7e2d5e8b32f6a9dfb2fca7
+// @generated begin ark-android-release-deps-info - expo prebuild (DO NOT MODIFY) sync-cd6b8c9a57d7ede291356e5d3b7ae489d2efcb69
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
@@ -120,8 +120,8 @@ android {
         applicationId 'pt.rgo.ark'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "1.2.0"
+        versionCode 4
+        versionName "1.2.1"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }

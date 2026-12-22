@@ -312,11 +312,11 @@ export default function ChatScreen() {
   }, [imageAttachmentsReady]);
 
   function addAttachment(attachment: AiAttachment) {
+    if (attachments.length >= MAX_CHAT_ATTACHMENTS) {
+      setError(`Attach up to ${MAX_CHAT_ATTACHMENTS} items at a time.`);
+      return;
+    }
     setAttachments((current) => {
-      if (current.length >= MAX_CHAT_ATTACHMENTS) {
-        setError(`Attach up to ${MAX_CHAT_ATTACHMENTS} items at a time.`);
-        return current;
-      }
       if (
         'sourceId' in attachment &&
         attachment.sourceId &&
@@ -514,6 +514,7 @@ export default function ChatScreen() {
       setAttachments([]);
       scrollToBottom(true);
       if (!threadId) {
+        // SAFETY: typed routes lag dynamic chat thread segments
         router.replace(`/chat/${result.threadId}` as never);
       }
     } catch (sendError) {
@@ -535,6 +536,7 @@ export default function ChatScreen() {
   async function clearThread() {
     if (!threadId) return;
     await AIService.clearThread(threadId);
+    // SAFETY: typed route generation omits tab-group prefixed paths
     router.replace('/(tabs)/chat' as never);
   }
 
@@ -707,7 +709,10 @@ export default function ChatScreen() {
               className="h-11 w-11 rounded-full"
               size="icon"
               variant="ghost"
-              onPress={() => router.replace('/(tabs)/chat' as never)}>
+              onPress={() => {
+                // SAFETY: typed route generation omits tab-group prefixed paths
+                router.replace('/(tabs)/chat' as never);
+              }}>
               <Icon as={ChevronLeft} className="text-foreground size-5" />
             </Button>
           ),

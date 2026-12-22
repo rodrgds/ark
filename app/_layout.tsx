@@ -1,3 +1,5 @@
+import type { NotificationResponse } from 'expo-notifications';
+
 import '../polyfills';
 import '@/global.css';
 import '@/services/tracks/track-location-task';
@@ -11,14 +13,15 @@ import { router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as React from 'react';
-import { LogBox, Pressable, View } from 'react-native';
+import { LogBox, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ArkMark } from '@/components/brand/ark-logo';
 import { ArkKeyboardProvider } from '@/components/layout/keyboard-controller';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import { SheetAlertProvider } from '@/components/ui/sheet-alert';
 import { Text } from '@/components/ui/text';
-import { DownloadManagerService } from '@/services/files/download-manager.service';
-import { OfflineMapService } from '@/services/maps/offline-map.service';
 import { AutoLockService } from '@/services/security/autolock.service';
 import { useAppStore } from '@/stores/app-store';
 import { useThemeStore } from '@/stores/theme-store';
@@ -44,6 +47,8 @@ export default function RootLayout() {
   const retryBoot = useAppStore((state) => state.retryBoot);
   const booted = useAppStore((state) => state.booted);
   const booting = useAppStore((state) => state.booting);
+  const bootProgress = useAppStore((state) => state.bootProgress);
+  const bootStatus = useAppStore((state) => state.bootStatus);
   const error = useAppStore((state) => state.error);
   const effectiveTheme = useThemeStore((state) => state.effectiveTheme);
   const accentPreference = useThemeStore((state) => state.accentPreference);
@@ -53,46 +58,45 @@ export default function RootLayout() {
     boot();
   }, [boot]);
 
+  React.useEffect(() => {
+    void SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
+
   React.useEffect(() => AutoLockService.bindAppState(), []);
 
   React.useEffect(() => {
-    const unbindDownloads = DownloadManagerService.bindLifecycle();
-    const unbindMaps = OfflineMapService.bindLifecycle();
+    let disposed = false;
+    let unbindDownloads: (() => void) | undefined;
+    let unbindMaps: (() => void) | undefined;
+    void Promise.all([
+      import('@/services/files/download-manager.service'),
+      import('@/services/maps/offline-map.service'),
+    ])
+      .then(([{ DownloadManagerService }, { OfflineMapService }]) => {
+        if (disposed) return;
+        unbindDownloads = DownloadManagerService.bindLifecycle();
+        unbindMaps = OfflineMapService.bindLifecycle();
+      })
+      .catch(() => undefined);
     return () => {
-      unbindDownloads();
-      unbindMaps();
+      disposed = true;
+      unbindDownloads?.();
+      unbindMaps?.();
     };
   }, []);
 
-  React.useEffect(() => {
-    if (booted || error) {
-      void SplashScreen.hideAsync().catch(() => undefined);
-    }
-  }, [booted, error]);
-
   if (!booted) {
-    if (!error) return null;
     return (
       <GestureHandlerRootView className="bg-background flex-1">
         <SafeAreaProvider>
-          <View className="bg-background flex-1 items-center justify-center gap-5 p-6">
-            <View className="w-full max-w-72 items-center gap-2">
-              <Text variant="default" className="text-center font-medium">
-                Ark could not finish starting up.
-              </Text>
-              <Text variant="muted" className="text-center">
-                {error}
-              </Text>
-              <Pressable
-                onPress={retryBoot}
-                disabled={booting}
-                className="bg-primary mt-2 rounded-md px-4 py-2">
-                <Text className="text-primary-foreground">
-                  {booting ? 'Retrying…' : 'Try again'}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
+          <StatusBar style={effectiveTheme === 'light' ? 'dark' : 'light'} />
+          <StartupScreen
+            booting={booting}
+            error={error}
+            progress={bootProgress}
+            retry={retryBoot}
+            status={bootStatus}
+          />
         </SafeAreaProvider>
       </GestureHandlerRootView>
     );
@@ -111,6 +115,48 @@ export default function RootLayout() {
         </ArkKeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+function StartupScreen({
+  booting,
+  error,
+  progress,
+  retry,
+  status,
+}: {
+  booting: boolean;
+  error: string | null;
+  progress: number;
+  retry: () => Promise<void>;
+  status: string;
+}) {
+  return (
+    <View className="bg-background flex-1 items-center justify-center px-8">
+      <View className="w-full max-w-80 items-center gap-6">
+        <ArkMark size={80} />
+        <View className="items-center gap-2">
+          <Text variant="h1" className="text-center">
+            Ark
+          </Text>
+          <Text variant="muted" className="text-center">
+            {error ? 'Ark could not finish starting.' : status}
+          </Text>
+        </View>
+        {error ? (
+          <View className="w-full gap-4">
+            <Text variant="muted" className="text-center">
+              {error}
+            </Text>
+            <Button onPress={retry} disabled={booting} accessibilityLabel="Try starting Ark again">
+              <Text>{booting ? 'Trying again…' : 'Try again'}</Text>
+            </Button>
+          </View>
+        ) : (
+          <Progress value={progress} className="w-full" accessibilityLabel="Ark startup progress" />
+        )}
+      </View>
+    </View>
   );
 }
 
@@ -174,16 +220,7 @@ function useDownloadNotificationNavigation() {
     let subscription: { remove: () => void } | null = null;
     const handled = new Set<string>();
 
-    function handleResponse(
-      response: {
-        notification?: {
-          request?: {
-            identifier?: string;
-            content?: { data?: Record<string, unknown> };
-          };
-        };
-      } | null
-    ) {
+    function handleResponse(response: NotificationResponse | null) {
       const request = response?.notification?.request;
       const data = request?.content?.data;
       if (!data?.downloadId) return;

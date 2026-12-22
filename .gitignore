@@ -17,6 +17,7 @@ web-build/
 # Native
 *.orig.*
 *.jks
+.signing/
 *.p8
 *.p12
 *.key

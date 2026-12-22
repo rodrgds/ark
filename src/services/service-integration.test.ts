@@ -785,6 +785,7 @@ let RAG_HASH_EMBEDDING_MODEL_ID: typeof import('@/services/ai/rag-embedding').RA
 let EXECUTORCH_TEXT_EMBEDDING_MODEL_ID: typeof import('@/services/ai/embedding-models').EXECUTORCH_TEXT_EMBEDDING_MODEL_ID;
 let EXECUTORCH_TEXT_EMBEDDING_DIMENSIONS: typeof import('@/services/ai/embedding-models').EXECUTORCH_TEXT_EMBEDDING_DIMENSIONS;
 let useAppStore: typeof import('@/stores/app-store').useAppStore;
+let waitForAppMaintenanceForTests: typeof import('@/stores/app-store').waitForAppMaintenanceForTests;
 let ContentRepository: typeof import('@/services/db/repositories/content.repo').ContentRepository;
 let resetStarterPacksSeedFlagForTests: () => void;
 let SettingsRepository: typeof import('@/services/db/repositories/settings.repo').SettingsRepository;
@@ -825,7 +826,7 @@ beforeAll(async () => {
   ({ RAG_HASH_EMBEDDING_MODEL_ID } = await import('@/services/ai/rag-embedding'));
   ({ EXECUTORCH_TEXT_EMBEDDING_MODEL_ID, EXECUTORCH_TEXT_EMBEDDING_DIMENSIONS } =
     await import('@/services/ai/embedding-models'));
-  ({ useAppStore } = await import('@/stores/app-store'));
+  ({ useAppStore, waitForAppMaintenanceForTests } = await import('@/stores/app-store'));
   ({ ContentRepository, resetStarterPacksSeedFlagForTests } =
     await import('@/services/db/repositories/content.repo'));
   ({ SettingsRepository } = await import('@/services/db/repositories/settings.repo'));
@@ -931,6 +932,7 @@ describe('service integration', () => {
 
     try {
       await useAppStore.getState().boot();
+      await waitForAppMaintenanceForTests();
     } finally {
       globalThis.fetch = previousFetch;
     }

@@ -1,3 +1,4 @@
+import { ChatThreadRow } from '@/components/chat/chat-thread-row';
 import { ArkBottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { ConfirmModal } from '@/components/ui/confirm-modal';
@@ -6,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { AIService } from '@/services/ai/ai.service';
 import type { AiThread } from '@/types/ai';
-import { formatDistanceToNow } from 'date-fns';
 import { router, useFocusEffect } from 'expo-router';
 import { Bot, CircleX, Plus, Search, Trash2 } from 'lucide-react-native';
 import * as React from 'react';
@@ -15,6 +15,7 @@ import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 export default function ChatIndexScreen() {
   const [threads, setThreads] = React.useState<AiThread[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
   const [actionThread, setActionThread] = React.useState<AiThread | null>(null);
   const [confirmDeleteThread, setConfirmDeleteThread] = React.useState<AiThread | null>(null);
   const [query, setQuery] = React.useState('');
@@ -30,13 +31,15 @@ export default function ChatIndexScreen() {
 
   const load = React.useCallback(async () => {
     setLoading(true);
-    setThreads(await AIService.listThreads());
-    setLoading(false);
+    setLoadError(null);
+    try {
+      setThreads(await AIService.listThreads());
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Unable to load chats.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
-
-  React.useEffect(() => {
-    void load();
-  }, [load]);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -44,13 +47,22 @@ export default function ChatIndexScreen() {
     }, [load])
   );
 
-  function openThread(threadId: string) {
+  const openThread = React.useCallback((threadId: string) => {
+    // SAFETY: typed routes lag dynamic chat thread segments
     router.push(`/chat/${threadId}` as never);
-  }
+  }, []);
 
-  function newThread() {
+  const newThread = React.useCallback(() => {
+    // SAFETY: typed route generation omits the /chat/new override route
     router.push('/chat/new' as never);
-  }
+  }, []);
+
+  const renderThread = React.useCallback(
+    ({ item }: { item: AiThread }) => (
+      <ChatThreadRow thread={item} onOpen={openThread} onLongPress={setActionThread} />
+    ),
+    [openThread]
+  );
 
   async function deleteThread(thread: AiThread) {
     await AIService.clearThread(thread.id);
@@ -90,40 +102,40 @@ export default function ChatIndexScreen() {
         </View>
       </View>
 
+      {loadError && threads.length > 0 ? (
+        <View className="border-destructive/30 bg-destructive/10 mx-4 mt-3 flex-row items-center justify-between gap-3 rounded-lg border px-3 py-2">
+          <Text className="text-destructive min-w-0 flex-1" numberOfLines={2}>
+            {loadError}
+          </Text>
+          <Button size="sm" variant="outline" onPress={() => void load()}>
+            <Text>Retry</Text>
+          </Button>
+        </View>
+      ) : null}
+
       {loading ? (
         <View className="flex-1 items-center justify-center gap-3">
           <ActivityIndicator />
           <Text variant="muted">Loading chats...</Text>
+        </View>
+      ) : loadError ? (
+        <View className="flex-1 items-center justify-center gap-4 p-6">
+          <View className="items-center gap-2">
+            <Text variant="h3">Chats unavailable</Text>
+            <Text variant="muted" className="text-center">
+              {loadError}
+            </Text>
+          </View>
+          <Button variant="outline" onPress={() => void load()}>
+            <Text>Try again</Text>
+          </Button>
         </View>
       ) : visibleThreads.length ? (
         <FlatList
           data={visibleThreads}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8 }}
-          renderItem={({ item }) => (
-            <Pressable
-              onPress={() => openThread(item.id)}
-              onLongPress={() => setActionThread(item)}
-              delayLongPress={220}
-              className="border-border active:bg-muted/40 border-b py-4">
-              <View className="min-w-0 gap-1">
-                <View className="flex-row items-start justify-between gap-3">
-                  <Text className="min-w-0 flex-1 font-semibold" numberOfLines={1}>
-                    {item.title}
-                  </Text>
-                  <Text variant="small" className="text-muted-foreground shrink-0">
-                    {formatDistanceToNow(item.updatedAt, { addSuffix: true })}
-                  </Text>
-                </View>
-                <Text variant="small" className="text-muted-foreground" numberOfLines={2}>
-                  {item.lastMessage ?? 'No messages yet'}
-                </Text>
-                <Text variant="small" className="text-muted-foreground">
-                  {item.messageCount} {item.messageCount === 1 ? 'message' : 'messages'}
-                </Text>
-              </View>
-            </Pressable>
-          )}
+          renderItem={renderThread}
         />
       ) : (
         <View className="flex-1 items-center justify-center gap-4 p-6">

@@ -185,8 +185,7 @@ export default function SettingsScreen() {
     tab?: SettingsTab | 'downloads' | 'storage' | 'internals';
     downloadId?: string;
   }>();
-  const selectedDownloadResourceId =
-    typeof downloadId === 'string' && downloadId.length > 0 ? downloadId : null;
+  const selectedDownloadResourceId = downloadId && downloadId.length > 0 ? downloadId : null;
   const preference = useThemeStore((state) => state.preference);
   const effectiveTheme = useThemeStore((state) => state.effectiveTheme);
   const accentPreference = useThemeStore((state) => state.accentPreference);
@@ -409,10 +408,11 @@ export default function SettingsScreen() {
   }
 
   async function toggleBiometrics() {
+    const next = !biometricsEnabled;
     setBusy('biometrics');
     try {
-      const result = await VaultService.setBiometricsEnabled(!biometricsEnabled);
-      if (result.ok) setBiometricsEnabled(!biometricsEnabled);
+      const result = await VaultService.setBiometricsEnabled(next);
+      if (result.ok) setBiometricsEnabled(next);
     } finally {
       setBusy(null);
     }
@@ -770,6 +770,7 @@ export default function SettingsScreen() {
     buildTapTimesRef.current = recent;
     if (recent.length >= 5) {
       buildTapTimesRef.current = [];
+      // SAFETY: typed route generation omits the easter-egg screen
       router.push('/easter-egg' as never);
     }
   }

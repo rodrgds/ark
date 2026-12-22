@@ -26,9 +26,13 @@ const threads: AiThread[] = [
   },
 ];
 
-const listThreads = mock(async () => threads);
+let listThreadsError: Error | null = null;
+const listThreads = mock(async () => {
+  if (listThreadsError) throw listThreadsError;
+  return threads;
+});
 const clearThread = mock(async (_threadId: string) => undefined);
-const routerPush = mock((href: unknown) => href);
+const routerPush = mock(<T,>(href: T) => href);
 
 mock.module('@/services/ai/ai.service', () => ({
   AIService: {
@@ -49,6 +53,7 @@ describe('ChatIndexScreen', () => {
     clearThread.mockClear();
     listThreads.mockClear();
     routerPush.mockClear();
+    listThreadsError = null;
   });
 
   test('opens the selected thread and deletes a long-pressed thread locally', async () => {
@@ -70,6 +75,21 @@ describe('ChatIndexScreen', () => {
     await waitFor(() => {
       expect(clearThread).toHaveBeenCalledWith('thread-1');
     });
-    expect(listThreads).toHaveBeenCalledTimes(3);
+    expect(listThreads).toHaveBeenCalledTimes(2);
+  });
+
+  test('offers a retry when local chats cannot be loaded', async () => {
+    listThreadsError = new Error('Local database is busy.');
+    const { default: ChatIndexScreen } = await import('@/app/(tabs)/chat/index');
+
+    const view = await render(<ChatIndexScreen />);
+
+    expect(await view.findByText('Chats unavailable')).toBeTruthy();
+    expect(view.getByText('Local database is busy.')).toBeTruthy();
+
+    listThreadsError = null;
+    await fireEvent.press(view.getByText('Try again'));
+
+    expect(await view.findByText('Storm plan')).toBeTruthy();
   });
 });

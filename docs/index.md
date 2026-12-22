@@ -2,7 +2,7 @@
 layout: home
 hero:
   name: Ark
-  text: Offline survival computer
+  text: Offline survival toolkit
   tagline: Maps, knowledge, private notes, local source search, and field tools for phones that still need to work after the network is gone.
   image:
     light: /ark-logo.png

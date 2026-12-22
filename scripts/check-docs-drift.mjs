@@ -30,7 +30,7 @@ const checks = [
   },
   {
     name: 'ui primitives',
-    expected: 12,
+    expected: 13,
     actual: await countFiles(
       'src/components/ui',
       (name) =>

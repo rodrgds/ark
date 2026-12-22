@@ -1,4 +1,4 @@
-Ark is an offline-first survival computer for Android.
+Ark is an offline-first survival toolkit for Android.
 
 It helps you prepare useful phone data before connectivity fails: offline maps, routing packs, first-aid and survival references, ZIM knowledge archives, private notes, imported documents, cached weather and RSS, local source search, and practical field tools.
 
@@ -9,4 +9,7 @@ Current beta limitations:
 - Native-heavy behavior still needs release-candidate device proof.
 - Local AI requires installed model files and a compatible native build.
 - Road routing requires downloaded routing packs for the selected region.
-- Ark is not a substitute for emergency services, medical professionals, official local instructions, or verified field training.
+- Ark is not a medical device and does not diagnose, treat, cure, or prevent any medical condition.
+- Consult a qualified healthcare professional for medical advice, diagnosis, or treatment.
+- In an emergency, contact local emergency services and follow official local instructions.
+- Ark is not a substitute for verified field training.

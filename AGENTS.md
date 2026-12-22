@@ -104,7 +104,7 @@ of growing central screens.
 
 ## Product Contracts
 
-- Ark is "Noé's Ark for the offline age": a serious, calm, offline-first survival computer, not a
+- Ark is "Noé's Ark for the offline age": a serious, calm, offline-first survival toolkit, not a
   playful camping app. It should remain useful after initial downloads with no network.
 - Production targets are iOS and Android development/release builds. Expo Go is not a production
   verification environment for MapLibre, llama.rn, SQLCipher, routing, ZIM, OCR, or ExecuTorch.

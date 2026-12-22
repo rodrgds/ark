@@ -15,7 +15,7 @@ const features = [
 export default function IntroScreen() {
   return (
     <OnboardingFrame
-      title="Offline Command Center"
+      title="Offline Survival Toolkit"
       nextHref="/onboarding/security"
       hideBranding
       arkyPose="tactical"

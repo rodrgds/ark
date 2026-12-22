@@ -37,15 +37,19 @@ import {
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as React from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
+
+const PRIVACY_POLICY_URL = 'https://ark.rgo.pt/privacy-policy';
 
 export default function TracksScreen() {
   const activeTrack = useTrackStore((state) => state.activeTrack);
   const lastPoint = useTrackStore((state) => state.lastPoint);
   const trackError = useTrackStore((state) => state.error);
   const trackLoading = useTrackStore((state) => state.loading);
+  const foregroundPermissionGranted = useTrackStore((state) => state.foregroundPermissionGranted);
   const backgroundPermissionGranted = useTrackStore((state) => state.backgroundPermissionGranted);
   const refreshActive = useTrackStore((state) => state.refresh);
+  const requestLocationPermission = useTrackStore((state) => state.requestLocationPermission);
   const startTrack = useTrackStore((state) => state.start);
   const pauseTrack = useTrackStore((state) => state.pause);
   const resumeTrack = useTrackStore((state) => state.resume);
@@ -57,6 +61,7 @@ export default function TracksScreen() {
   const [selectedActivity, setSelectedActivity] = React.useState<TrackActivityType>('hike');
   const [query, setQuery] = React.useState('');
   const [startSheetOpen, setStartSheetOpen] = React.useState(false);
+  const [locationDisclosureOpen, setLocationDisclosureOpen] = React.useState(false);
   const [actionsSheetOpen, setActionsSheetOpen] = React.useState(false);
   const [markerSheetOpen, setMarkerSheetOpen] = React.useState(false);
   const [markerTitle, setMarkerTitle] = React.useState('');
@@ -137,6 +142,38 @@ export default function TracksScreen() {
       await startTrack({ activityType: selectedActivity });
       setStartSheetOpen(false);
       await load();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function requestStart() {
+    if (foregroundPermissionGranted && backgroundPermissionGranted) {
+      void start();
+      return;
+    }
+    setLocationDisclosureOpen(true);
+  }
+
+  async function allowLocationAccess() {
+    setBusy('permission');
+    setMessage(null);
+    try {
+      const result = await requestLocationPermission();
+      if (result.needsSettings) {
+        setLocationDisclosureOpen(false);
+        await Linking.openSettings();
+        return;
+      }
+      if (result.foregroundPermissionGranted) {
+        setLocationDisclosureOpen(false);
+        await start();
+      } else {
+        setLocationDisclosureOpen(false);
+        setMessage(
+          'Location access was not granted. Enable location for Ark in your device settings to record tracks.'
+        );
+      }
     } finally {
       setBusy(null);
     }
@@ -273,9 +310,10 @@ export default function TracksScreen() {
               track={track}
               unitSystem={unitSystem}
               rateMode={rateMode}
-              onPress={() =>
-                router.push({ pathname: '/tracks/[id]', params: { id: track.id } } as never)
-              }
+              onPress={() => {
+                // SAFETY: typed routes do not model the track detail segment
+                router.push({ pathname: '/tracks/[id]', params: { id: track.id } } as never);
+              }}
             />
           ))
         ) : (
@@ -309,7 +347,7 @@ export default function TracksScreen() {
           <Button
             size="lg"
             disabled={busy === 'start' || trackLoading}
-            onPress={() => void start()}>
+            onPress={() => void requestStart()}>
             {busy === 'start' || trackLoading ? <ActivityIndicator size="small" /> : null}
             <Text>Start Recording</Text>
           </Button>
@@ -321,6 +359,41 @@ export default function TracksScreen() {
           />
           <StatusPill label={preferences?.recordingProfile ?? 'normal'} />
           <StatusPill label={unitSystem} />
+        </View>
+      </ArkBottomSheet>
+
+      <ArkBottomSheet
+        visible={locationDisclosureOpen}
+        onDismiss={() => setLocationDisclosureOpen(false)}
+        title="Location access"
+        description="Allow location access so Ark can record your route, even when the screen is locked."
+        scrollable
+        footer={
+          <Button
+            size="lg"
+            disabled={busy === 'permission'}
+            onPress={() => void allowLocationAccess()}>
+            {busy === 'permission' ? <ActivityIndicator size="small" /> : null}
+            <Text>Allow Location Access</Text>
+          </Button>
+        }>
+        <View className="gap-3">
+          <Text className="leading-6">
+            To record a track, Ark uses your device location while the app is open and keeps
+            recording when the screen is locked or the app is in the background.
+          </Text>
+          <Text variant="muted" className="leading-6">
+            If you allow “all the time”, Ark continues recording your route in the background and
+            shows a persistent notification while a track is active. You can pause or stop recording
+            at any time.
+          </Text>
+          <Text variant="muted" className="leading-6">
+            Precise location is used only while you are actively recording a track. Location and
+            tracks stay on this device.
+          </Text>
+          <Button variant="link" onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}>
+            <Text>Read the privacy policy</Text>
+          </Button>
         </View>
       </ArkBottomSheet>
 
@@ -465,9 +538,10 @@ function ActiveTrackCard({
         <Button
           variant="outline"
           size="sm"
-          onPress={() =>
-            router.push({ pathname: '/tracks/[id]', params: { id: track.id } } as never)
-          }>
+          onPress={() => {
+            // SAFETY: typed routes do not model the track detail segment
+            router.push({ pathname: '/tracks/[id]', params: { id: track.id } } as never);
+          }}>
           <Text>Details</Text>
         </Button>
       </View>

@@ -3,7 +3,8 @@ export const APP_SLOGAN = "Noé's Ark for the offline age";
 export const APP_TAGLINE = 'Maps. Knowledge. Notes. AI. Offline.';
 
 export const SAFETY_COPY = {
-  medical: 'Offline reference only. Not a substitute for professional medical advice.',
+  medical:
+    'Offline reference only. Ark is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Consult a qualified healthcare professional for medical advice, diagnosis, or treatment.',
   foraging: 'Do not eat wild plants or mushrooms based only on this app.',
   ai: 'Offline AI can be wrong. Verify critical survival/medical information.',
   disaster:

@@ -128,12 +128,12 @@ export class ContentRepository {
         ]
       );
     }
+    starterPacksSeeded = true;
   }
 
   static async list(options: { includeTestOnly?: boolean } = {}) {
     if (!starterPacksSeeded) {
       await this.seedStarterPacks();
-      starterPacksSeeded = true;
     }
     const db = await DatabaseClient.getDb();
     const rows = await db.getAllAsync<Parameters<typeof rowToPack>[0]>(

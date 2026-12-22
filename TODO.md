@@ -24,7 +24,7 @@
 - [x] **Implement passphrase change/on/off** — Settings now has real passphrase enable, change, and disable flows. `VaultService.changePassword()` verifies the current passphrase, rotates the verifier salt, rotates the SQLCipher device root when the opened DB is encrypted, and stores the new verifier in device-only SecureStore; `disableVaultProtection()` removes the verifier/biometric token and makes notes available without unlock.
 - [x] **Wire biometric toggle in Settings** — Settings now reads biometric token state, enables biometric unlock after device authentication, disables by deleting the SecureStore token, and updates onboarding biometric state.
 
-### Core offline capabilities (the "survival computer" part)
+### Core offline capabilities (the "survival toolkit" part)
 
 - [x] **Set up EAS Build for development builds** — Added `eas.json` development/preview/production profiles and `docs/development-build.md` with cloud and local build steps.
 - [ ] ~ **Install and wire MapLibre** — Partially done. `@maplibre/maplibre-react-native` is installed, the Expo config plugin is in `app.json`, `MapService` dynamically loads the native module, the Map tab renders a native map when available, the Map fallback reflects the actual dynamic native-load result, and default style configuration uses OpenFreeMap Liberty/Dark with `EXPO_PUBLIC_ARK_MAP_STYLE_URL` as an override. The legacy MapLibre demo style is detected as non-production. `bun run android:build:dev` completes successfully. Still needs on-device runtime verification before shipping map downloads as ready.

@@ -6,11 +6,11 @@ product
 
 ## Purpose
 
-Ark is an offline-first survival computer for mobile. It should remain useful when the network disappears after initial setup: maps, navigation, knowledge packs, secure notes and documents, local AI/RAG, cached feeds, weather context, and practical sensor tools.
+Ark is an offline-first survival toolkit for mobile. It should remain useful when the network disappears after initial setup: maps, navigation, knowledge packs, secure notes and documents, local AI/RAG, cached feeds, weather context, and practical sensor tools.
 
 ## Users
 
-- Prepared civilians who want a phone-based offline command center before travel, storms, grid outages, or remote work.
+- Prepared civilians who want a phone-based offline toolkit before travel, storms, grid outages, or remote work.
 - Field users who need fast access to maps, saved places, checklists, guides, notes, and local search without trusting a live connection.
 - Privacy-conscious users who expect personal notes, documents, chats, locations, and backups to stay local and understandable.
 

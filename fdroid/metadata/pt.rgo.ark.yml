@@ -9,7 +9,7 @@ Changelog: https://github.com/rodrgds/ark/releases
 
 AutoName: Ark
 Description: |-
-  Ark is an offline-first survival computer for mobile.
+  Ark is an offline-first survival toolkit for mobile.
 
   It combines downloadable maps, emergency knowledge packs, secure notes and documents,
   local source search, cached feeds and weather, recorded tracks, and practical sensor
@@ -27,7 +27,7 @@ Repo: https://github.com/rodrgds/ark.git
 Builds:
   - versionName: 1.2.0
     versionCode: 3
-    commit: v1.2.0-fdroid
+    commit: 7a38c58e0a1f4d17a3e06683279fde04969d2841
     subdir: android
     sudo:
       - apt-get update
@@ -85,25 +85,28 @@ MaintainerNotes: |-
     Gradle heap (4096m, parallel off, 2 workers) to android/gradle.properties
     in prebuild; the committed 12 GiB default is for local/CI prebuilds.
 
-  Scanner status: a fdroidserver 2.4.5 scan on a Debian container with a real
-  Linux `bun install --frozen-lockfile` of tag v1.1.0 reports 0 findings with
-  the scanignore/scandelete set above (no unused paths). The set is deliberately
-  prefix-scoped: `node_modules/react-native` also covers the react-native-*
-  satellite packages and `node_modules/expo` covers the expo-* packages that
-  ship prebuilt AAR/JAR/Hermes/Skia artifacts. Only FOSS packages are ignored;
-  the only non-FOSS coordinate (Google ML Kit) is gated out of the fdroid
-  dependency graph in modules/ark-ocr and ignored here only for its build.gradle
-  mention. Do not add a broad `scanignore: node_modules`.
+  GMS-free packaging is enforced in the committed android/ project, not in the
+  recipe: a config plugin gates `expoAutolinking.exclude = [expo-location,
+  expo-notifications]` on `ARK_DISTRIBUTION=fdroid` in settings.gradle, and AGP's
+  dependency-metadata signing block is disabled via `dependenciesInfo`. Plain
+  version tags (v1.0.0, v1.1.0, v1.2.0) predate those changes and would FAIL the
+  tracker scan, so UpdateCheckMode only matches `vX.Y.Z-fdroid` tags, which are
+  cut from commits whose committed android/ carries the exclusions. Every fdroid
+  release must tag `vX.Y.Z-fdroid` on a commit after `expo prebuild --no-clean`
+  has committed the fdroid-ready android/.
 
-  Open items before submission:
-  - Run the tagged recipe on the F-Droid build server (fdroiddata GitLab
-    pipeline), confirm the universal APK builds, then remove `disable:` and
-    open the New App merge request.
-  - Device smoke of the F-Droid APK is partly done (crash fix verified); a full
-    pass (maps, routing, ZIM, PDF text extraction, notes, backups, background
-    location) is tracked in docs/android-device-smoke.md.
+  Scanner status: the fdroidserver 2.4.5 scan on the Debian build container
+  (real Linux `bun install --frozen-lockfile`) of the fdroid-ready commit behind
+  tag v1.2.0-fdroid reports 0 findings with the scanignore/scandelete set above
+  (no unused paths). The set is deliberately prefix-scoped:
+  `node_modules/react-native` also covers the react-native-* satellite packages
+  and `node_modules/expo` covers the expo-* packages that ship prebuilt
+  AAR/JAR/Hermes/Skia artifacts. Only FOSS packages are ignored; the only
+  non-FOSS coordinate (Google ML Kit) is gated out of the fdroid dependency
+  graph in modules/ark-ocr and ignored here only for its build.gradle mention.
+  Do not add a broad `scanignore: node_modules`.
 
-AutoUpdateMode: None
-UpdateCheckMode: None
+AutoUpdateMode: Version
+UpdateCheckMode: Tags v[0-9.]+-fdroid$
 CurrentVersion: 1.2.0
 CurrentVersionCode: 3

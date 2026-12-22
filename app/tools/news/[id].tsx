@@ -17,16 +17,38 @@ export default function NewsDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [item, setItem] = React.useState<NewsItem>(null);
   const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const loadRunRef = React.useRef(0);
 
-  React.useEffect(() => {
-    if (!id) return;
-    void (async () => {
+  const load = React.useCallback(async () => {
+    const runId = ++loadRunRef.current;
+    if (!id) {
+      setError('Missing cached article reference.');
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
       const next = await RssService.getItem(id);
+      if (loadRunRef.current !== runId) return;
       setItem(next);
       if (next && !next.read_at) await RssService.markItemRead(next.id, true);
-      setLoading(false);
-    })();
+    } catch (loadError) {
+      if (loadRunRef.current === runId) {
+        setError(loadError instanceof Error ? loadError.message : 'Unable to load cached article.');
+      }
+    } finally {
+      if (loadRunRef.current === runId) setLoading(false);
+    }
   }, [id]);
+
+  React.useEffect(() => {
+    void load();
+    return () => {
+      loadRunRef.current += 1;
+    };
+  }, [load]);
 
   if (loading) {
     return (
@@ -39,8 +61,13 @@ export default function NewsDetailScreen() {
   if (!item) {
     return (
       <Screen>
-        <Card>
-          <Text variant="muted">Cached article not found.</Text>
+        <Card className="gap-3">
+          <Text variant="muted">{error ?? 'Cached article not found.'}</Text>
+          {error ? (
+            <Button variant="outline" onPress={() => void load()}>
+              <Text>Try again</Text>
+            </Button>
+          ) : null}
         </Card>
       </Screen>
     );

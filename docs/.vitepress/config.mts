@@ -5,7 +5,7 @@ export default defineConfig({
   description: 'User and developer documentation for Ark, the offline-first survival computer.',
   cleanUrls: true,
   lastUpdated: true,
-  srcExclude: ['maplibre-react-native/**', 'code-review.md'],
+  srcExclude: ['maplibre-react-native/**'],
   head: [
     ['link', { rel: 'icon', href: '/ark-logo.png' }],
     ['meta', { name: 'theme-color', content: '#29302a' }],
